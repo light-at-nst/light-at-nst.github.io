@@ -7,14 +7,29 @@ const projects = [
   { n: '06', name: 'ChatGPT Scraper', descriptor: 'Virtualised conversation transcript exporter.', overview: 'A lightweight browser userscript that exports ChatGPT conversations as structured JSON. It traverses the virtualised transcript by scrolling through rendered windows and deduplicates turns to reconstruct the conversation.', tech: 'Dependency-free Vanilla JavaScript · Tampermonkey · DOM APIs · browser storage', highlights: ['Virtualised transcript traversal', 'Stable turn-key identification and Map-based deduplication', 'Scroll-window harvesting and scroll-position restoration', 'Paired prompt/response and role-based message formats', 'Range selection, including negative indexing', 'Recent export history', 'JSON download and clipboard export'], status: 'Recently repaired and functional in current use; further validation and maintenance may still be needed.' }
 ];
 
+const projectOrder = ['Gemini Scraper', 'ChatGPT Scraper', 'NScrape', 'NFetch', 'AniScrape', 'Fourier Art'];
+const orderedProjects = projectOrder.map((name, index) => ({
+  ...projects.find((project) => project.name === name),
+  n: String(index + 1).padStart(2, '0')
+}));
+
 const projectList = document.querySelector('#project-list');
-projectList.innerHTML = projects.map((project) => `
-  <details class="project" data-animate-target="project-${project.n}">
-    <summary aria-label="Show details for ${project.name}">
-      <span class="project-number">${project.n}</span><h3 class="project-title">${project.name}</h3><p class="project-desc">${project.descriptor}</p><span class="project-icon" aria-hidden="true">+</span>
-    </summary>
-    <div class="project-detail"><p class="project-overview">${project.overview}</p><div class="project-meta"><div><h4>Technology</h4><p>${project.tech}</p></div><div><h4>Engineering highlights</h4><ul>${project.highlights.map((item) => `<li>${item}</li>`).join('')}</ul></div><div><h4>Status</h4><p class="status">${project.status}</p></div></div></div>
-  </details>`).join('');
+projectList.innerHTML = orderedProjects.map((project) => `
+  <article class="project project-${project.n}" data-animate-target="project-${project.n}">
+    <header class="project-header" data-animate-target="project-${project.n}-header">
+      <span class="project-number">${project.n} / 06</span>
+      <p class="project-desc">${project.descriptor}</p>
+    </header>
+    <div class="project-main" data-animate-target="project-${project.n}-content">
+      <h3 class="project-title">${project.name}</h3>
+      <p class="project-overview">${project.overview}</p>
+    </div>
+    <div class="project-meta">
+      <div class="project-tech"><h4>Technology</h4><p>${project.tech}</p></div>
+      <div class="project-highlights"><h4>Engineering highlights</h4><ul>${project.highlights.map((item) => `<li>${item}</li>`).join('')}</ul></div>
+    </div>
+    <footer class="project-footer"><div><h4>Current status</h4><p class="status">${project.status}</p></div><span class="project-mark" aria-hidden="true">${project.n}</span></footer>
+  </article>`).join('');
 
 const toggle = document.querySelector('.nav-toggle');
 const nav = document.querySelector('nav');
