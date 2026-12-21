@@ -37,7 +37,6 @@ h1 { text-shadow:0 .15rem 2rem rgba(86,38,168,.2); } h1 em,h2 em { text-shadow:0
 /* Phase 2 — live construction layer. Content is only hidden after JavaScript opts in. */
 body.construction-pending [data-animate-target] { visibility:hidden; }
 body.construction-pending .hero-index,body.construction-pending .ambient,body.construction-pending .portrait-backdrop,body.construction-pending .portrait-mark,body.construction-pending .portrait-label { visibility:hidden; }
-body.construction-active,body.construction-active * { cursor:none!important; }
 body.construction-active [data-animate-target] { visibility:visible; }
 .construction-overlay { position:fixed; z-index:10000!important; inset:0; pointer-events:none; overflow:hidden; }
 .construction-cursor { --cursor:#c5a8ff; --cursor-rgb:197,168,255; position:fixed; left:0; top:0; width:1px; height:1px; opacity:0; transform:translate3d(-5rem,-5rem,0); will-change:transform,opacity; transition:opacity .22s ease; }
