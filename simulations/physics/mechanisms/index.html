@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="theme-color" content="#090711" />
+<title>Geneva Drive — Interactive Mechanism Simulation</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #090711;
+    --panel: rgba(20, 17, 33, .88);
+    --panel-2: #171326;
+    --line: rgba(190, 169, 255, .16);
+    --text: #f1edff;
+    --muted: #a8a0bd;
+    --purple: #a78bfa;
+    --purple-2: #7c3aed;
+    --cyan: #67e8f9;
+    --amber: #fbbf24;
+    --green: #86efac;
+    --shadow: 0 18px 55px rgba(0,0,0,.36);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    background:
+      radial-gradient(ellipse at 14% 4%, rgba(124,58,237,.20), transparent 34rem),
+      radial-gradient(ellipse at 92% 22%, rgba(34,211,238,.08), transparent 30rem),
+      var(--bg);
+    font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  button, input { font: inherit; }
+  .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 42px; }
+  header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:22px; }
+  .eyebrow { color: #c4b5fd; font-size: 11px; letter-spacing: .19em; text-transform: uppercase; font-weight: 750; }
+  h1 { margin: 6px 0 7px; font-size: clamp(25px, 4vw, 38px); line-height:1.08; letter-spacing:-.04em; }
+  .subtitle { color:var(--muted); max-width:690px; }
+  .tag { flex:none; margin-top:8px; padding:8px 11px; border:1px solid var(--line); border-radius:999px; background:rgba(167,139,250,.08); color:#d8ccff; font-size:11px; font-weight:700; }
+  .main-grid { display:grid; grid-template-columns:minmax(0, 1.72fr) minmax(270px, .88fr); gap:16px; align-items:stretch; }
+  .panel { border:1px solid var(--line); border-radius:20px; background:linear-gradient(155deg, rgba(27,22,45,.94), rgba(15,13,26,.94)); box-shadow:var(--shadow); overflow:hidden; }
+  .panel-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 18px 13px; border-bottom:1px solid rgba(190,169,255,.10); }
+  .panel-title { font-size:13px; font-weight:750; letter-spacing:.01em; }
+  .live { display:inline-flex; align-items:center; gap:7px; color:#bcb3d1; font-size:11px; }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 12px rgba(134,239,172,.7); }
+  .canvas-wrap { padding: 8px 10px 0; }
+  canvas { display:block; width:100%; height:auto; aspect-ratio: 920 / 510; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; padding: 5px 18px 16px; color:var(--muted); font-size:11px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .swatch { width:8px; height:8px; border-radius:3px; }
+  .controls { padding:17px 18px 18px; border-top:1px solid rgba(190,169,255,.10); }
+  .button-row { display:flex; gap:8px; flex-wrap:wrap; }
+  button { cursor:pointer; border:1px solid var(--line); background:rgba(255,255,255,.045); color:var(--text); border-radius:11px; padding:9px 13px; font-weight:700; transition:.18s ease; }
+  button:hover { border-color:rgba(196,181,253,.48); background:rgba(167,139,250,.12); transform:translateY(-1px); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
+  button.primary { color:#130b24; border-color:transparent; background:linear-gradient(135deg,#c4b5fd,#8b5cf6); box-shadow:0 6px 22px rgba(139,92,246,.25); }
+  button.primary:hover { background:linear-gradient(135deg,#ddd6fe,#a78bfa); }
+  button.small { padding:8px 10px; font-size:12px; }
+  .control-bottom { display:grid; grid-template-columns:1fr auto; align-items:center; gap:14px; margin-top:17px; }
+  .range-head { display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size:12px; margin-bottom:7px; }
+  .range-head strong { color:var(--text); font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:#a78bfa; cursor:pointer; }
+  .check { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; white-space:nowrap; }
+  .check input { accent-color:#a78bfa; }
+  .side { display:flex; flex-direction:column; gap:12px; }
+  .status-card { padding:17px; }
+  .status-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+  .status-pill { border-radius:999px; padding:5px 9px; font-size:10px; letter-spacing:.08em; font-weight:800; }
+  .status-pill.dwell { background:rgba(251,191,36,.13); color:#fcd34d; border:1px solid rgba(251,191,36,.22); }
+  .status-pill.engaged { background:rgba(103,232,249,.12); color:#a5f3fc; border:1px solid rgba(103,232,249,.24); }
+  .big-status { font-size:24px; line-height:1.05; font-weight:800; letter-spacing:-.035em; }
+  .status-desc { color:var(--muted); margin-top:7px; font-size:12px; }
+  .progress-track { background:rgba(255,255,255,.07); height:6px; border-radius:99px; overflow:hidden; margin-top:15px; }
+  .progress-fill { height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#8b5cf6,#67e8f9); transition:width .08s linear; }
+  .metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .metric { padding:13px 14px; border:1px solid var(--line); border-radius:15px; background:rgba(255,255,255,.025); }
+  .metric .label { color:var(--muted); font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+  .metric .value { font-size:22px; font-weight:780; letter-spacing:-.035em; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .metric .unit { font-size:11px; color:var(--muted); font-weight:500; letter-spacing:0; }
+  .info-card { padding:16px 17px; }
+  .info-card h2 { margin:0 0 8px; font-size:13px; }
+  .info-card p { margin:0; color:var(--muted); font-size:12px; }
+  .flow { display:flex; align-items:center; gap:6px; margin-top:12px; flex-wrap:wrap; }
+  .flow span { padding:6px 8px; border-radius:8px; background:rgba(167,139,250,.09); border:1px solid rgba(167,139,250,.16); color:#d8ccff; font-size:10px; font-weight:700; }
+  .flow b { color:#817895; font-size:11px; }
+  .below { display:grid; grid-template-columns:1.1fr .9fr; gap:16px; margin-top:16px; }
+  .below .panel { padding:17px 19px; }
+  .below h2 { margin:0 0 9px; font-size:14px; }
+  .below p { color:var(--muted); margin:0; font-size:12px; }
+  .equation { color:#ded4ff; background:rgba(167,139,250,.07); border:1px solid rgba(167,139,250,.14); padding:10px 12px; margin-top:12px; border-radius:11px; font:12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap:anywhere; }
+  .note { margin-top:12px !important; font-size:11px !important; color:#8f87a4 !important; }
+  footer { color:#716982; text-align:center; font-size:10px; margin-top:20px; }
+  @media (max-width: 850px) { .main-grid { grid-template-columns:1fr; } .side { display:grid; grid-template-columns:1fr 1fr; } .side .info-card { grid-column:1/-1; } }
+  @media (max-width: 590px) { .shell { width:min(100% - 20px, 1180px); padding-top:19px; } header { display:block; } .tag { display:inline-block; } .side, .below { grid-template-columns:1fr; } .control-bottom { grid-template-columns:1fr; } .check { white-space:normal; } .panel-head { padding:14px; } .controls { padding:14px; } }
+  @media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div>
+      <div class="eyebrow">Mechanical Engineering · Interactive Simulation</div>
+      <h1>Geneva Indexing Mechanism</h1>
+      <div class="subtitle">Explore how continuous rotation is converted into precise intermittent motion — one 90° index at a time.</div>
+    </div>
+    <div class="tag">EXTERNAL · 4-SLOT GENEVA DRIVE</div>
+  </header>
+
+  <main class="main-grid">
+    <section class="panel" aria-label="Animated Geneva mechanism">
+      <div class="panel-head">
+        <div class="panel-title">Mechanism view</div>
+        <div class="live"><span class="dot" id="liveDot"></span><span id="runState">Paused</span></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="mechanism" width="920" height="510" aria-label="Four-slot Geneva mechanism animation"></canvas></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#a78bfa"></i> Driver &amp; locking disc</span>
+        <span><i class="swatch" style="background:#67e8f9"></i> Geneva wheel &amp; slots</span>
+        <span><i class="swatch" style="background:#fbbf24"></i> Dwell / locking contact</span>
+      </div>
+      <div class="controls">
+        <div class="button-row">
+          <button class="primary" id="playBtn">▶ Play</button>
+          <button id="stepBtn">↻ Run one revolution</button>
+          <button id="resetBtn">↺ Reset</button>
+        </div>
+        <div class="control-bottom">
+          <div>
+            <div class="range-head"><label for="speed">Input speed</label><strong id="speedLabel">1.0×</strong></div>
+            <input id="speed" type="range" min="0.25" max="2.5" step="0.05" value="1" />
+          </div>
+          <label class="check"><input id="trace" type="checkbox" checked /> Show pin path</label>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel status-card">
+        <div class="status-top"><span class="panel-title">Current operating phase</span><span class="status-pill dwell" id="phasePill">DWELL</span></div>
+        <div class="big-status" id="phaseTitle">Output is stationary</div>
+        <div class="status-desc" id="phaseDesc">The driving crank continues to rotate while the Geneva wheel remains at rest.</div>
+        <div class="progress-track"><div class="progress-fill" id="phaseProgress"></div></div>
+      </section>
+      <section class="metric-grid" aria-label="Live mechanism values">
+        <div class="metric"><div class="label">Input angle</div><div class="value" id="inputAngle">0.0<span class="unit">°</span></div></div>
+        <div class="metric"><div class="label">Output advance</div><div class="value" id="outputAngle">0.0<span class="unit">°</span></div></div>
+        <div class="metric"><div class="label">Index per cycle</div><div class="value">90<span class="unit">°</span></div></div>
+        <div class="metric"><div class="label">Dwell per cycle</div><div class="value">75<span class="unit">%</span></div></div>
+      </section>
+      <section class="panel info-card">
+        <h2>What is happening?</h2>
+        <p id="whatText">The pin is outside the engagement window. The output wheel is held in position during the dwell interval.</p>
+        <div class="flow"><span>Continuous input</span><b>→</b><span>Pin engages slot</span><b>→</b><span>90° index</span><b>→</b><span>Dwell</span></div>
+      </section>
+    </aside>
+  </main>
+
+  <section class="below">
+    <div class="panel">
+      <h2>Working principle</h2>
+      <p>A pin mounted on the continuously rotating driver enters one radial slot of the Geneva wheel and advances it by one quarter-turn. When the pin leaves, the driver's C-shaped locking disc occupies a matching concave arc on the Geneva wheel. These mating surfaces prevent unintended output rotation during the dwell interval. The cut-away in the driver disc provides clearance for the Geneva wheel as it indexes.</p>
+    </div>
+    <div class="panel">
+      <h2>Four-slot geometry</h2>
+      <p>This four-slot external arrangement uses four radial slots and four concave locking arcs. The driver pin engages for 90° of input rotation, advancing the Geneva wheel by 90°. During the remaining 270°, the locking disc and a concave arc hold the output at its indexed position.</p>
+      <div class="equation">Index angle = 360° ÷ number of slots = 360° ÷ 4 = 90°<br/>Dwell fraction = 270° ÷ 360° = 75%</div>
+      <p class="note">Educational kinematic visualization with representative locking profiles. Bearing loads, contact stress, clearances, tolerances and manufacturing details are not simulated.</p>
+    </div>
+  </section>
+  <footer>Geneva Drive · Four-slot external mechanism · Interactive educational model</footer>
+</div>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('mechanism');
+  const ctx = canvas.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+  const TAU = Math.PI * 2;
+  const DEG = Math.PI / 180;
+  const pinRadius = 12;
+  const C = {
+    wheelX: 315, cy: 255, driverX: 535, d: 220,
+    r: 220 / Math.SQRT2,
+    wheelR: Math.hypot(220 / Math.SQRT2, pinRadius),
+    lockR: (220 / Math.SQRT2) * 0.72,
+    pinRadius,
+    slotWidth: 27
+  };
+  let theta = 0;
+  let playing = false;
+  let oneRevTarget = null;
+  let speed = 1;
+  let lastTime = 0;
+  let raf = 0;
+
+  const start = 135 * DEG;
+  const end = 225 * DEG;
+
+  function normalizeDegrees(deg) { return ((deg % 360) + 360) % 360; }
+  function kinematics(angle) {
+    const cycle = Math.floor(angle / TAU);
+    const phase = angle - cycle * TAU;
+    const engaged = phase >= start && phase <= end;
+    const alpha = Math.atan2(C.r * Math.sin(phase), C.d + C.r * Math.cos(phase));
+    let output;
+    if (phase < start) output = -cycle * Math.PI / 2;
+    else if (phase <= end) output = -cycle * Math.PI / 2 + alpha - Math.PI / 4;
+    else output = -(cycle + 1) * Math.PI / 2;
+    const progress = engaged ? (phase - start) / (end - start) : (phase < start ? 0 : 1);
+    return { cycle, phase, engaged, output, progress, inputDeg: phase / DEG, alpha };
+  }
+
+  function roundedRectPath(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+    c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+  }
+  function drawArrow(c, x, y, radius, a1, a2, color, width=3) {
+    c.save(); c.strokeStyle=color; c.fillStyle=color; c.lineWidth=width; c.lineCap='round';
+    c.beginPath(); c.arc(x,y,radius,a1,a2,a2<a1); c.stroke();
+    const ex=x+radius*Math.cos(a2), ey=y+radius*Math.sin(a2);
+    const tangent=a2+(a2<a1 ? -Math.PI/2 : Math.PI/2);
+    c.translate(ex,ey); c.rotate(tangent);
+    c.beginPath(); c.moveTo(0,0); c.lineTo(-10,-5); c.lineTo(-10,5); c.closePath(); c.fill(); c.restore();
+  }
+  function drawLabel(text,x,y,color='#b8aecb',align='center') {
+    ctx.save(); ctx.font='700 12px Inter,system-ui,sans-serif'; ctx.textAlign=align; ctx.fillStyle=color; ctx.fillText(text,x,y); ctx.restore();
+  }
+  function drawSlotCutout(c, angle, innerRadius, outerRadius, halfWidth, mode='fill') {
+    c.save();
+    c.rotate(angle);
+    c.beginPath();
+    c.moveTo(innerRadius, -halfWidth);
+    c.lineTo(outerRadius, -halfWidth);
+    c.lineTo(outerRadius, halfWidth);
+    c.lineTo(innerRadius, halfWidth);
+    c.arc(innerRadius, 0, halfWidth, Math.PI / 2, Math.PI * 1.5, false);
+    c.closePath();
+    if (mode === 'fill') c.fill(); else c.stroke();
+    c.restore();
+  }
+
+  function drawLockingDisc(dx, dy, theta, engaged) {
+    // The locking plate is a mostly circular (gibbous/C-shaped) sector.
+    // Its opening rotates with the crank and faces the driving pin.
+    const opening = 34 * DEG;
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.rotate(-theta);
+    ctx.shadowColor = 'rgba(0,0,0,.42)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
+    const lg = ctx.createRadialGradient(-24, -28, 8, 0, 0, C.lockR);
+    lg.addColorStop(0, '#d9c9ff');
+    lg.addColorStop(.28, '#9369df');
+    lg.addColorStop(1, '#38215f');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, C.lockR, opening, TAU - opening, false);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(224,211,255,.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Inner machined contour follows the same C-shaped profile.
+    ctx.beginPath();
+    ctx.arc(0, 0, C.lockR - 9, opening + 0.045, TAU - opening - 0.045, false);
+    ctx.strokeStyle = 'rgba(235,224,255,.20)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Hub and fastener detail.
+    const hub = ctx.createRadialGradient(-7, -8, 1, 0, 0, 27);
+    hub.addColorStop(0, '#fff'); hub.addColorStop(.2, '#bda4fa'); hub.addColorStop(1, '#42286d');
+    ctx.fillStyle = hub;
+    ctx.beginPath(); ctx.arc(0, 0, 27, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(235,224,255,.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#180e2a'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGenevaWheel(ox, oy, phi, activeSlot) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate(-phi);
+
+    // Main wheel blank.
+    const wg = ctx.createRadialGradient(-38, -48, 10, 0, 0, C.wheelR);
+    wg.addColorStop(0, '#31536e');
+    wg.addColorStop(.58, '#1b384e');
+    wg.addColorStop(1, '#102033');
+    ctx.fillStyle = wg;
+    ctx.beginPath(); ctx.arc(0, 0, C.wheelR, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(103,232,249,.8)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, C.wheelR - 1, 0, TAU); ctx.stroke();
+
+    // All cuts are clipped to the circular blank. The four concave arcs are
+    // centered on the four possible driver-axis dwell locations.
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, C.wheelR, 0, TAU); ctx.clip();
+    ctx.globalCompositeOperation = 'destination-out';
+    const notchRadius = C.lockR + 2.5;
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      ctx.beginPath();
+      ctx.arc(C.d * Math.cos(a), C.d * Math.sin(a), notchRadius, 0, TAU);
+      ctx.fill();
+    }
+    const inner = C.d - C.r - C.pinRadius - 2;
+    for (let i = 0; i < 4; i++) {
+      const a = -Math.PI / 4 - i * Math.PI / 2;
+      drawSlotCutout(ctx, a, inner, C.wheelR + 8, C.slotWidth / 2, 'fill');
+    }
+    ctx.restore();
+
+    // Outline the four circular locking recesses. Clipping keeps only the
+    // concave portions that lie inside the Geneva wheel perimeter.
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, C.wheelR, 0, TAU); ctx.clip();
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      ctx.beginPath();
+      ctx.arc(C.d * Math.cos(a), C.d * Math.sin(a), notchRadius, 0, TAU);
+      ctx.strokeStyle = 'rgba(103,232,249,.72)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    // Slot lips and rounded inner ends.
+    for (let i = 0; i < 4; i++) {
+      const a = -Math.PI / 4 - i * Math.PI / 2;
+      ctx.save(); ctx.rotate(a);
+      const innerR = C.d - C.r - C.pinRadius - 2;
+      ctx.beginPath();
+      ctx.moveTo(innerR, -C.slotWidth / 2);
+      ctx.lineTo(C.wheelR + 8, -C.slotWidth / 2);
+      ctx.moveTo(innerR, C.slotWidth / 2);
+      ctx.lineTo(C.wheelR + 8, C.slotWidth / 2);
+      ctx.strokeStyle = 'rgba(122,159,184,.72)'; ctx.lineWidth = 1.5; ctx.stroke();
+      if (i === activeSlot) {
+        ctx.beginPath(); ctx.arc(innerR, 0, C.slotWidth / 2, Math.PI / 2, Math.PI * 1.5);
+        ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 2.5; ctx.shadowColor = '#67e8f9'; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0;
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Bearing hub and shaft details.
+    const hub = ctx.createRadialGradient(-8, -10, 2, 0, 0, 38);
+    hub.addColorStop(0, '#e1fbff'); hub.addColorStop(.22, '#5d9bb5'); hub.addColorStop(1, '#17384c');
+    ctx.fillStyle = hub; ctx.beginPath(); ctx.arc(0, 0, 34, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(146,232,255,.78)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(220,250,255,.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, 25, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#09131e'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#100d1c'); bg.addColorStop(1, '#0b0914');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    // Technical drawing grid.
+    ctx.save(); ctx.strokeStyle = 'rgba(188,170,240,.055)'; ctx.lineWidth = 1;
+    for (let x = 24; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 18; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.restore();
+
+    const s = kinematics(theta);
+    const ox = C.wheelX, oy = C.cy, dx = C.driverX, dy = C.cy;
+    const phi = s.output;
+    const phaseColor = s.engaged ? '#67e8f9' : '#fbbf24';
+    const activeSlot = ((s.cycle % 4) + 4) % 4;
+
+    // Input pin's circular path.
+    if ($('trace').checked) {
+      ctx.save(); ctx.setLineDash([5, 8]); ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(167,139,250,.42)';
+      ctx.beginPath(); ctx.arc(dx, dy, C.r, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+    }
+
+    // Draw the Geneva wheel first, then the driver's locking plate into its
+    // matching concave clearance profile.
+    drawGenevaWheel(ox, oy, phi, activeSlot);
+    drawLockingDisc(dx, dy, theta, s.engaged);
+
+    // Crank arm and driving pin are above both plates.
+    const px = dx + C.r * Math.cos(theta), py = dy - C.r * Math.sin(theta);
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(167,139,250,.88)'; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(px, py); ctx.stroke();
+    ctx.strokeStyle = '#e1d5ff'; ctx.lineWidth = 2.7;
+    ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(px, py); ctx.stroke();
+    const pg = ctx.createRadialGradient(px - 4, py - 5, 1, px, py, C.pinRadius);
+    pg.addColorStop(0, '#fff'); pg.addColorStop(.34, '#a5f3fc'); pg.addColorStop(1, '#256d8a');
+    ctx.shadowColor = s.engaged ? 'rgba(103,232,249,.85)' : 'rgba(196,181,253,.65)';
+    ctx.shadowBlur = 18; ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(px, py, C.pinRadius, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#d7faff'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+
+    // Axle centres, centre-distance guide and direction indicators.
+    ctx.save();
+    for (const [x, y] of [[ox, oy], [dx, dy]]) {
+      ctx.strokeStyle = 'rgba(236,228,255,.48)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 10, y);
+      ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10); ctx.stroke();
+    }
+    ctx.setLineDash([3, 5]); ctx.strokeStyle = 'rgba(198,185,228,.26)';
+    ctx.beginPath(); ctx.moveTo(ox, oy + 205); ctx.lineTo(dx, dy + 205); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(190,169,255,.7)'; ctx.font = '11px ui-monospace,monospace'; ctx.textAlign = 'center';
+    ctx.fillText('CENTRE DISTANCE', (ox + dx) / 2, oy + 224);
+    ctx.restore();
+
+    drawArrow(ctx, dx, dy, 132, -.2, -1.65, '#b79aff', 2.5);
+    drawArrow(ctx, ox, oy, 54, Math.PI + .12, Math.PI + 1.35, '#67e8f9', 2.5);
+    drawLabel('DRIVING PIN', px + 17, py - 17, s.engaged ? '#a5f3fc' : '#d8ccff', 'left');
+    drawLabel('4-SLOT GENEVA WHEEL', ox, oy + C.wheelR + 24, '#9cecf8');
+
+    // A short label points out the matching recesses without cluttering the slots.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(103,232,249,.65)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(ox + 92, oy - 128); ctx.lineTo(ox + 132, oy - 170); ctx.stroke();
+    ctx.fillStyle = '#a5f3fc'; ctx.font = '700 10px Inter,system-ui,sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('CONCAVE LOCKING ARC', ox + 137, oy - 172);
+    ctx.restore();
+
+    // Phase indicator.
+    ctx.save();
+    const msg = s.engaged ? 'PIN ENGAGED · INDEXING' : 'LOCKED · DWELL';
+    ctx.font = '800 10px Inter,system-ui,sans-serif';
+    const mw = ctx.measureText(msg).width + 18;
+    const bx = dx - 76, by = 25;
+    roundedRectPath(ctx, bx, by, mw, 25, 8);
+    ctx.fillStyle = s.engaged ? 'rgba(103,232,249,.13)' : 'rgba(251,191,36,.12)'; ctx.fill();
+    ctx.strokeStyle = s.engaged ? 'rgba(103,232,249,.42)' : 'rgba(251,191,36,.38)'; ctx.stroke();
+    ctx.fillStyle = phaseColor; ctx.textAlign = 'center'; ctx.fillText(msg, bx + mw / 2, by + 16);
+    ctx.restore();
+  }
+
+  function updateReadout() {
+    const s=kinematics(theta);
+    const phaseDeg=s.phase/DEG;
+    const outAdvance=normalizeDegrees(-s.output/DEG);
+    $('inputAngle').innerHTML=`${phaseDeg.toFixed(1)}<span class="unit">°</span>`;
+    $('outputAngle').innerHTML=`${outAdvance.toFixed(1)}<span class="unit">°</span>`;
+    $('phaseProgress').style.width=`${(phaseDeg/360*100).toFixed(2)}%`;
+    const pill=$('phasePill');
+    if(s.engaged){
+      pill.textContent='ENGAGEMENT'; pill.className='status-pill engaged';
+      $('phaseTitle').textContent='Output is indexing';
+      $('phaseDesc').textContent='The driving pin enters a radial slot while the cut-away in the locking disc provides clearance for the indexing motion.';
+      $('whatText').textContent='The pin pushes the active radial slot and advances the Geneva wheel. The driver’s clearance opening lets the wheel pass during this 90° index.';
+    } else {
+      pill.textContent='DWELL'; pill.className='status-pill dwell';
+      $('phaseTitle').textContent='Output is stationary';
+      $('phaseDesc').textContent='The crank keeps turning while the locking disc seats in a concave arc and holds the Geneva wheel.';
+      $('whatText').textContent='The pin is clear of the slots. The driver’s locking disc mates with a concave arc on the Geneva wheel, preventing unintended rotation during dwell.';
+    }
+    $('runState').textContent=playing?'Running':'Paused';
+    $('liveDot').style.background=playing?'#86efac':'#fbbf24';
+    $('liveDot').style.boxShadow=playing?'0 0 12px rgba(134,239,172,.7)':'0 0 12px rgba(251,191,36,.55)';
+    $('playBtn').textContent=playing?'Ⅱ Pause':'▶ Play';
+  }
+
+  function frame(now) {
+    if(!lastTime) lastTime=now;
+    const dt=Math.min((now-lastTime)/1000,.05); lastTime=now;
+    if(playing){
+      theta += dt * 1.25 * speed;
+      if(oneRevTarget !== null && theta >= oneRevTarget){ theta=oneRevTarget; oneRevTarget=null; playing=false; }
+    }
+    draw(); updateReadout();
+    raf=requestAnimationFrame(frame);
+  }
+
+  $('playBtn').addEventListener('click',()=>{playing=!playing;oneRevTarget=null;updateReadout();});
+  $('stepBtn').addEventListener('click',()=>{oneRevTarget=theta+TAU;playing=true;updateReadout();});
+  $('resetBtn').addEventListener('click',()=>{theta=0;playing=false;oneRevTarget=null;lastTime=0;draw();updateReadout();});
+  $('speed').addEventListener('input',(e)=>{speed=Number(e.target.value);$('speedLabel').textContent=`${speed.toFixed(2)}×`;});
+  $('trace').addEventListener('change',draw);
+  document.addEventListener('visibilitychange',()=>{lastTime=0;});
+  draw(); updateReadout(); raf=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
